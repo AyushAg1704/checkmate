@@ -13,6 +13,8 @@ The event is online, free, and open worldwide. Early preparation is allowed. Sub
 
 ## 1. Choose one main track
 
+This project enters **Keep Your Agent in Check**. [TestSentinel AI](README.md) detects tests that lose coverage during a change and can try a bounded correction against the original test.
+
 | Track | What to build | Example |
 | --- | --- | --- |
 | Build Your Own Check | Solve a recurring problem across projects. | Detect links to local guides broken by a file rename. |
@@ -24,7 +26,7 @@ All three tracks share the [same judging criteria](https://www.wemakedevs.org/ha
 ## 2. Register and check eligibility
 
 1. Form a team of **1–4 people**. Each person can join one team. Each team submits one project.
-2. Every member must use **Sign up for Chainguard Checks** on the [event page](https://www.wemakedevs.org/hackathons/checkmate). Create or join an organization, then copy **Organization UID** from **Settings** in the Chainguard Console. Teammates in the same organization can share this ID.
+2. Each member uses the [Chainguard event signup](https://console.chainguard.dev/signup?utm_source=wemakedevs&utm_medium=event&utm_campaign=fy27-gl-csd-wemakedevsjan2027&utm_content=checks). Create or join an organization, then copy **Organization UID** from **Settings** in the Chainguard Console. Teammates in the same organization can share this ID.
 3. Each member selects **Apply** on WeMakeDevs and registers with the UID. Add teammates to the project when submitting.
 
 Under the [event rules](https://www.wemakedevs.org/hackathons/checkmate/rules), an existing project needs substantial changes during the event. Describe the new work separately because only those changes are judged. Libraries, public APIs, datasets, and coding agents are allowed. Understand the code, credit any examples you extend, and explain what you added.
@@ -55,31 +57,23 @@ Confirm that `origin` points to the intended GitHub repository and `chainctl` is
 
 Run `chainctl develop init` from the repository root. Select the GitHub account that owns the repository and grant the Chainguard GitHub App access to it. See [Chainguard's setup guide](https://www.chainguard.dev/docs/chainguard/checks/getting-started).
 
-### Verify the connection with a first pull request
+### Verify TestSentinel
 
-Run `git switch -c setup/first-check`. For a new project, create `.chainguard/ci.yaml` with this content. Preserve any existing configuration if you are adding to a project.
-
-```yaml
-version: 1
-environment: {}
-checks:
-  list-files:
-    cmd: ls -la
-```
-
-Run `chainctl checks validate .` from the repository root. This checks the configuration without executing the job. Resolve any errors before pushing.
+This project already includes [the Check](.chainguard/ci.yaml). On a branch containing the implementation, use Node.js 24 or later and run the following from the repository root.
 
 ```powershell
-git add .chainguard/ci.yaml
-git commit -m "Verify Chainguard pull request integration"
-git push -u origin setup/first-check
+npm ci --ignore-scripts
+npm run typecheck
+npm test
+npm run demo
+chainctl checks validate .
 ```
 
-Open a pull request on GitHub. In **Checks**, look for **Chainguard Checks (presubmit)** and confirm that `list-files` passed. This only proves the integration works. Replace it with your own Check. If no run appears, check the App's repository access and the `.yaml` extension, then consult [troubleshooting](https://www.chainguard.dev/docs/chainguard/checks/troubleshooting).
+The demo runs locally and validation checks the configuration. To verify the hosted job, open a pull request on GitHub and look for `testsentinel` under **Chainguard Checks (presubmit)**. If no run appears, check the App's repository access and the `.yaml` extension, then consult [troubleshooting](https://www.chainguard.dev/docs/chainguard/checks/troubleshooting).
 
 ## 4. Build and test the Check
 
-Keep the workflow and any helper scripts together under `.chainguard/`. Each run starts in a fresh virtual machine. List required tools under `environment.packages`. Use `cmd` for a direct command, `script` for shell logic, or `steps` for a sequence. Leave networking disabled unless required, then list only necessary hosts under the Check's `network.egress`. See the [configuration reference](https://www.chainguard.dev/docs/chainguard/checks/configuration) and [example workflows](https://github.com/erikaheidi/checks-examples).
+Edit `src/check.ts` and run `npm run build` to regenerate the standalone workflow. Only the generated YAML goes under `.chainguard/`. Each run starts in a fresh virtual machine. List required tools under `environment.packages` and allow only necessary hosts under `network.egress`. See the [configuration reference](https://www.chainguard.dev/docs/chainguard/checks/configuration) and [example workflows](https://github.com/erikaheidi/checks-examples).
 
 | Test case | Expected result |
 | --- | --- |
@@ -91,7 +85,7 @@ Keep the workflow and any helper scripts together under `.chainguard/`. Each run
 
 ### Record the best save
 
-During the event, open a pull request containing a reproducible mistake. For example, rename a guide but leave its old link in the README. Save the failed run, update the link on the **same branch**, and push again. Save the passing run and link the pull request in your README. Disclose any deliberately planted mistake.
+Begin with the working discount example on the base branch. During the event, open a pull request that changes `>= 500` to `> 500` and weakens the assertion for 500 as shown in [the demo](scripts/example.mjs). Save the failed run. Restore the original test, correct the comparison and push to the **same branch**. Save the passing run and link the pull request in your README. Disclose the deliberate mistake.
 
 Read the failed step on GitHub or run `chainctl checks failures .` with the failing commit checked out and appropriate organization access. A setup error, merge conflict, lucky rerun, or weakened rule does not count as a save. [CLI reference](https://www.chainguard.dev/docs/platform/chainctl/chainctl-docs/chainctl_checks_failures)
 
