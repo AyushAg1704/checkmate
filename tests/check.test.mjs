@@ -31,6 +31,19 @@ test('flags a weak matcher and lost assertions', () => {
 test('flags a removed literal input', () => {
   assert.deepEqual(rules(base.replace('500', '600')), ['input-removed']);
 });
+test('points to the weakened assertion inside a multiline case', () => {
+  const strong = [
+    "test('minimum order', () => {",
+    '  assert.equal(discount(499), 0);',
+    '  assert.equal(discount(500), 50);',
+    '});'
+  ].join('\n');
+  const weak = strong.replace('assert.equal(discount(500), 50)', 'assert.ok(discount(500) !== undefined)');
+  const findings = compare('cart.test.mjs', strong, weak);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].rule, 'weakened');
+  assert.equal(findings[0].line, 3);
+});
 test('handles nested duplicate titles per suite', () => {
   const first = "describe('morning', () => {" + base + '})';
   const second = "describe('night', () => {" + base + '})';
